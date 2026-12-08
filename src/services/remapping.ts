@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { brightnessLevel, lightingSteps } from '../devices/alloy-mkw100/protocol.js';
 import { MEDIA, keyUsage } from '../devices/hid-usage.js';
 import * as U from '../devices/pulsefire-haste2-wireless/protocol.js';
-import { HxError, validation } from '../errors.js';
+import { HxError, unsupported, validation } from '../errors.js';
 import { DEFAULT_PALETTE } from '../model.js';
 import { RemapFileSchema, type Action, type Macro, type RemapFile } from '../config/remap-schema.js';
 import { ensureMouseOnline, mkw100, requireCapability, universal, withTransport, type ServiceContext } from './context.js';
@@ -166,8 +166,22 @@ export interface RemapResult {
   persisted: boolean;
 }
 
+/**
+ * Hardware (fw 1100, 2026-12-08): over the USB cable the mouse answers 0x20 (buttons) and 0x22 (macros)
+ * with a failure ACK; the same commands work through the dongle. Refuse before any byte is sent.
+ */
+function requireDongleForButtons(ctx: ServiceContext, what: string): void {
+  if (ctx.device.descriptor.kind === 'mouse' && ctx.device.connection === 'wired') {
+    throw unsupported(
+      `${what}: não suportado pelo cabo (${ctx.device.descriptor.name}); o firmware recusa os comandos de botões e macros nesse modo`,
+      'desconecte o cabo e use o mouse pelo dongle (-d haste2:dongle)',
+    );
+  }
+}
+
 export async function applyRemap(ctx: ServiceContext, file: RemapFile, opts: RemapOptions = {}): Promise<RemapResult> {
   requireCapability(ctx, 'remap', 'remapeamento');
+  requireDongleForButtons(ctx, 'remapeamento');
   const count = Object.keys(file.bindings).length;
   const plan = compileMouse(file, opts);
   await withTransport(ctx, async (t) => {
@@ -219,6 +233,7 @@ export async function resetDefaults(ctx: ServiceContext, opts: ResetOptions = {}
     }
     return { device: ctx.device.id, reset: 'lighting' };
   }
+  if (!opts.factory) requireDongleForButtons(ctx, 'restauração de botões');
   await withTransport(ctx, async (t) => {
     const s = universal(ctx, t);
     await ensureMouseOnline(ctx, s);

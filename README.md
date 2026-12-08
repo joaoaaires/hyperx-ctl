@@ -48,7 +48,8 @@ Com um único dispositivo compatível, `--device` é opcional.
 ### Remapeamento e macros
 
 Arquivos JSON validados por [`schemas/remap.schema.json`](schemas/remap.schema.json) (gerado por `hyperx-ctl schema`).
-Só o Haste 2: no MKW100, `remap` sai com código 6 (não suportado) e `reset` restaura apenas a iluminação.
+Só o Haste 2, e só **pelo dongle**: pelo cabo o firmware recusa os comandos de botões e macros, e `remap`/`reset` saem com
+código 6. No MKW100, `remap` sai com código 6 (não suportado) e `reset` restaura apenas a iluminação.
 Exemplos em [`examples/`](examples). Origem: botões do mouse (`left, right, middle, back, forward, dpi`).
 Ações: `default`, `disabled`, `key`, `mouse`, `scroll`, `media`, `dpi`, `macro`.
 
@@ -62,7 +63,7 @@ O arquivo inteiro é validado antes de qualquer byte ser enviado.
 | 2 | erro de validação / argumentos (ou seleção ambígua de dispositivo) |
 | 3 | dispositivo não encontrado |
 | 4 | dispositivo em uso (feche o NGENUITY) |
-| 5 | timeout ou erro de comunicação |
+| 5 | timeout ou erro de comunicação (com o NGENUITY aberto o erro costuma ser timeout; a dica sugere fechá-lo) |
 | 6 | função não suportada pelo dispositivo |
 | 7 | mouse indisponível (desligado/dormindo) |
 | 8 | comando bloqueado pela allowlist |

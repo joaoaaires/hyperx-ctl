@@ -11,6 +11,10 @@ O sistema SHALL atribuir a cada botão programável do Haste 2 uma ação: cliqu
 - **WHEN** o usuário atribui a tecla `F13` ao botão lateral traseiro
 - **THEN** ao pressionar o botão lateral, o sistema operacional recebe `F13`
 
+#### Scenario: Mouse conectado pelo cabo
+- **WHEN** o usuário tenta aplicar um remapeamento ou uma macro ao Haste 2 conectado pelo cabo USB
+- **THEN** o sistema informa que a função não é suportada pelo cabo e orienta a usar o dongle, sem enviar bytes (o firmware recusa os comandos de botões e macros nesse modo)
+
 #### Scenario: Clique esquerdo protegido
 - **WHEN** o usuário tenta desabilitar ou remapear o clique esquerdo sem confirmação explícita
 - **THEN** o sistema recusa a operação para evitar deixar o mouse inutilizável
@@ -41,7 +45,7 @@ O sistema SHALL aceitar remapeamentos e macros a partir de um arquivo de configu
 - **THEN** o sistema aponta a entrada inválida e não aplica nenhuma das alterações
 
 ### Requirement: Restauração de padrões
-O sistema SHALL restaurar o mapeamento de fábrica dos botões do Haste 2. No MKW100, que não tem remapeamento, a restauração de padrões SHALL restaurar a iluminação de fábrica.
+O sistema SHALL restaurar o mapeamento de fábrica dos botões do Haste 2 conectado pelo dongle; pelo cabo, MUST reportar a restauração de botões como não suportada, sem enviar bytes. No MKW100, que não tem remapeamento, a restauração de padrões SHALL restaurar a iluminação de fábrica.
 
 #### Scenario: Reset do mouse
 - **WHEN** o usuário executa a restauração de padrões do Haste 2

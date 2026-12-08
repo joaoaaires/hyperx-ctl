@@ -44,6 +44,10 @@ O sistema SHALL aplicar timeout a toda leitura de resposta, validar tamanho e ca
 - **WHEN** a interface de controle não pode ser aberta (ex.: NGENUITY em execução)
 - **THEN** o sistema reporta que o dispositivo está em uso e sugere fechar o NGENUITY
 
+#### Scenario: NGENUITY disputando o dispositivo
+- **WHEN** a interface abre, mas o NGENUITY (ou o NGenuity2Helper) está em execução e o dispositivo deixa de confirmar um comando dentro do timeout
+- **THEN** o sistema reporta erro de timeout e sugere fechar o NGENUITY e o NGenuity2Helper
+
 ### Requirement: Modo dry-run
 O sistema SHALL oferecer um modo dry-run em que todo relatório que seria escrito é exibido em hexadecimal e nenhum byte é enviado ao dispositivo.
 

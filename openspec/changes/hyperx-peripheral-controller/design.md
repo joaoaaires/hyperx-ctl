@@ -50,6 +50,7 @@ src/
 
 ### 4. Dongle sem fio
 - O dongle 2.4 GHz provavelmente encaminha comandos ao mouse (relay) e pode ter comandos próprios (status de conexão). O módulo do Haste 2 trata "com fio" e "dongle" como dois descritores do mesmo modelo, com uma consulta de estado de conexão antes de qualquer escrita (requisito "mouse indisponível").
+- Em hardware (fw 1100, 2026-12-08), pelo cabo o mouse aceita leitura, DPI/polling e iluminação, mas responde status de falha aos comandos de botões e macros (`0x20`, `0x22`). Por isso remap e restauração de botões são recusados em `haste2:wired` antes de qualquer byte, com orientação para usar o dongle. O reset de fábrica (`0x10/2`) não é afetado por essa regra.
 
 ### 5. Lista de comandos permitidos (allowlist)
 - Cada módulo de protocolo declara explicitamente os IDs de comando que podem ser enviados. O transporte recusa qualquer buffer cujo ID de comando não esteja na allowlist. Comandos de firmware/bootloader identificados na RE são documentados mas **nunca** entram na allowlist.

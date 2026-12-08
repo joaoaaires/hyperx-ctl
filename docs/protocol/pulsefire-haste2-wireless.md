@@ -115,6 +115,10 @@ Entrada de 4 bytes `[função, origem, destino, extra]`:
 
 Sequência: `KEY_ASSIGN_RESET` (máscara, `[4]=0`) → header → páginas (15 entradas/página).
 
+**Só pelo dongle** (fw 1100, 2026-12-08): pelo cabo, o mouse responde ACK com status `1` (falha) a `0x20/5` (qualquer máscara,
+com ou sem `[4]=1`) e a `0x22/7`. Leitura, DPI/polling e iluminação funcionam pelo cabo. Pelo dongle a mesma sequência funciona.
+A CLI recusa `remap` e `reset` (sem `--factory`) em `haste2:wired` antes de enviar qualquer byte (exit 6).
+
 **Reset em hardware** (fw 1100, 2026-12-08): `KEY_ASSIGN_RESET`/`MACRO_RESET` limpam o perfil onboard, mas os botões em uso
 só mudam depois de desligar e ligar o mouse, e com máscara 0 um remap salvo no perfil sobrevive. `[4]=1` com máscara 0 também
 não aplica ao vivo. Por isso o `reset` da CLI limpa o perfil e grava explicitamente o mapeamento de fábrica (L, R, M, back,

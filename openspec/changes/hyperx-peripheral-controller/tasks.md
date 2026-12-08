@@ -66,12 +66,13 @@
 
 - [x] 9.1 Escrever `docs/hardware-test.md` com checklist derivado dos cenários das specs
 - [ ] 9.2 Executar o checklist no Windows com MKW100 e Haste 2 (cabo e dongle), começando por leituras e reset, depois escritas
-  - Pausado em 2026-12-08. Registro completo em `docs/hardware-test.md` (execuções 1–5). Pendências:
-    - Remap/`reset` do mouse **pelo cabo**: o firmware (1100) responde status `0x01` a `0x20/5` e `0x22/7`; pelo dongle funciona.
-      Decidir: (A) documentar a restrição — `remap`/`reset` em `haste2:wired` → exit 6 "use o dongle", atualizando a spec
-      `input-remapping`, o design e o protocolo; ou (B) capturar o NGENUITY fazendo remap pelo cabo antes de decidir.
+  - Pausado em 2026-12-08. Registro completo em `docs/hardware-test.md` (execuções 1–5).
+  - Decidido e implementado: remap/`reset` do mouse **pelo cabo** → exit 6 "não suportado pelo cabo; use o dongle", sem enviar
+    bytes (o firmware 1100 recusa `0x20`/`0x22` nesse modo); timeout passa a trazer a dica de fechar o NGENUITY/NGenuity2Helper.
+    Spec `input-remapping` e `device-discovery`, design, protocolo, README e testes atualizados. Conferido só em `--dry-run`.
+  - Pendências em hardware:
     - Sem nenhum dispositivo conectado: `list` → "Nenhum dispositivo suportado encontrado." e exit 0.
-    - Conhecido: com o NGENUITY aberto não há exit 4; os comandos falham com timeout (exit 5). Decidir se isso basta ou se a
-      dica de fechar o NGENUITY deve aparecer também no timeout.
+    - Mouse no cabo: `remap apply` e `reset -d haste2:wired` → exit 6 com a dica do dongle, nada enviado.
+    - NGENUITY aberto: comando que dá timeout mostra a dica de fechar o NGENUITY.
 - [x] 9.3 README com instalação no Windows, uso, avisos de segurança e nota legal sobre RE para interoperabilidade
 - [x] 9.4 Rodar `openspec validate hyperx-peripheral-controller --strict` e corrigir pendências

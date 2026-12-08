@@ -93,6 +93,16 @@ describe('cli', () => {
     expect(await asleep.run('battery')).toBe(7);
   });
 
+  it('timeout suggests closing NGENUITY (its helper makes commands time out instead of failing to open)', async () => {
+    const silent = { onWrite: () => [], onGetFeature: () => new Uint8Array() } as unknown as ReturnType<typeof universalResponder>;
+    const h = harness([WIRED], { responder: silent });
+    expect(await h.run('--timeout', '30', 'light', 'color', '#ff0000')).toBe(5);
+    expect(h.stderr).toContain('dica: se o HyperX NGENUITY');
+    const j = harness([WIRED], { responder: silent });
+    expect(await j.run('--json', '--timeout', '30', 'light', 'color', '#ff0000')).toBe(5);
+    expect(JSON.parse(j.stderr).error).toMatchObject({ code: 'TIMEOUT', hint: expect.stringContaining('NGenuity2Helper') });
+  });
+
   it('errors go to stderr, JSON errors are machine readable', async () => {
     const h = harness([KB]);
     expect(await h.run('--json', 'light', 'effect', 'rainbow')).toBe(2);

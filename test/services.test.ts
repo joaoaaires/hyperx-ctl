@@ -129,9 +129,18 @@ describe('transport safety', () => {
     expect(t.writes).toHaveLength(1); // only the 0x0A begin; no pages, no END
   });
   it('mouse: failure ACK is retried 3× then aborts the sequence', async () => {
-    const { ctx, t } = ctxFor(mouse('wired'), universalResponder({ '20:5': (r) => [ackFor(r, false)] }));
+    const { ctx, t } = ctxFor(mouse(), universalResponder({ '20:5': (r) => [ackFor(r, false)] }));
     await expect(applyRemap(ctx, parseRemap({ bindings: { back: { type: 'key', key: 'F13' } } }))).rejects.toMatchObject({ code: 'BAD_RESPONSE' });
-    expect(t.writes.map((w) => w.data[0])).toEqual([0x20, 0x20, 0x20, 0x20]);
+    expect(t.writes.map((w) => w.data[0])).toEqual([0x52, 0x20, 0x20, 0x20, 0x20]); // connection check, then 4 tries
+  });
+  it('mouse over the cable: remap is refused before any byte (firmware rejects 0x20/0x22 there)', async () => {
+    const { ctx, opened } = ctxFor(mouse('wired'));
+    await expect(applyRemap(ctx, parseRemap({ bindings: { back: { type: 'key', key: 'F13' } } }))).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+      message: expect.stringContaining('não suportado pelo cabo'),
+      hint: expect.stringContaining('haste2:dongle'),
+    });
+    expect(opened()).toBe(0);
   });
   it('closes the transport even on failure', async () => {
     const { ctx, t } = ctxFor(mouse(), asleep());
@@ -148,7 +157,7 @@ describe('remapping service', () => {
     expect(t.writes.map((w) => `${w.data[0]!.toString(16)}:${w.data[1]}`)).toEqual(['52:1', '20:5', '20:1', '20:2', '22:7']);
   });
   it('mouse: save writes profile then live', async () => {
-    const { ctx, t } = ctxFor(mouse('wired'));
+    const { ctx, t } = ctxFor(mouse());
     await applyRemap(ctx, parseRemap({ save: true, bindings: { forward: { type: 'dpi', fn: 'cycle-up' } } }));
     const masks = t.writes.filter((w) => w.data[0] === 0x20 && w.data[1] === 5).map((w) => w.data[2]);
     expect(masks).toEqual([1, 0]);
@@ -182,16 +191,18 @@ describe('remapping service', () => {
     expect(opened()).toBe(0);
   });
   it('reset: mouse buttons/macros, factory, keyboard', async () => {
-    const m = ctxFor(mouse('wired'));
+    const m = ctxFor(mouse());
     await resetDefaults(m.ctx);
-    expect(m.t.writes.map((w) => `${w.data[0]!.toString(16)}:${w.data[1]}`)).toEqual([
+    expect(m.t.writes[0]!.data[0]).toBe(0x52); // dongle: connection check first
+    const mw = m.t.writes.slice(1);
+    expect(mw.map((w) => `${w.data[0]!.toString(16)}:${w.data[1]}`)).toEqual([
       '20:5', '22:7', '20:5', '22:7', // clear profile 1, then live
       '20:5', '20:1', '20:2', // factory bindings written to profile 1…
       '20:5', '20:1', '20:2', // …and live (the reset commands alone only apply after a power cycle)
     ]);
-    const masks = m.t.writes.map((w) => w.data[2]);
+    const masks = mw.map((w) => w.data[2]);
     expect(masks).toEqual([1, 1, 0, 0, 1, 1, 0, 0, 0, 0]); // 20:2 carries the page index at [2]
-    expect(m.t.writes[6]!.data.subarray(4, 8)).toEqual(new Uint8Array([U.FN.MOUSE, U.BUTTONS.left, 0x01, U.MOUSE_SECTION.CLICK]));
+    expect(mw[6]!.data.subarray(4, 8)).toEqual(new Uint8Array([U.FN.MOUSE, U.BUTTONS.left, 0x01, U.MOUSE_SECTION.CLICK]));
     const f = ctxFor(mouse('wired'));
     await resetDefaults(f.ctx, { factory: true });
     expect(f.t.writes.map((w) => `${w.data[0]!.toString(16)}:${w.data[1]}`)).toEqual(['10:2']);
@@ -200,6 +211,9 @@ describe('remapping service', () => {
     const kcmds = new Set(k.t.writes.map((w) => w.data[2]));
     expect(kcmds.has(CMD.LIGHTING)).toBe(true);
     for (const c of [CMD.UNLOCK, CMD.KEYMATRIX, CMD.MACRO]) expect(kcmds.has(c)).toBe(false);
+    const w = ctxFor(mouse('wired'));
+    await expect(resetDefaults(w.ctx)).rejects.toMatchObject({ code: 'UNSUPPORTED', hint: expect.stringContaining('dongle') });
+    expect(w.opened()).toBe(0);
     await expect(resetDefaults(ctxFor(keyboard()).ctx, { factory: true })).rejects.toMatchObject({ code: 'UNSUPPORTED' });
   });
 });

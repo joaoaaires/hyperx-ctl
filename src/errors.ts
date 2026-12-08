@@ -32,4 +32,4 @@ export class HxError extends Error {
 }
 
 export const validation = (msg: string, hint?: string) => new HxError('VALIDATION', msg, hint);
-export const unsupported = (msg: string) => new HxError('UNSUPPORTED', msg);
+export const unsupported = (msg: string, hint?: string) => new HxError('UNSUPPORTED', msg, hint);

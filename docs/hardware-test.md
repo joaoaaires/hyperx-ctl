@@ -32,7 +32,7 @@ itens de sono/fora de alcance valem apenas para B.
 - [ ] (A→B) Desconectar o cabo com o dongle plugado: em poucos segundos `haste2:dongle` passa a `ok`
 - [ ] Sem nenhum dispositivo: `list` → "Nenhum dispositivo suportado encontrado." e exit 0
 - [ ] Mouse desligado com dongle conectado: `list` → `mouse-unavailable`; `hyperx-ctl light color #ff0000 -d haste2` → exit 7, nada muda
-- [ ] Com o NGENUITY aberto: algum comando → exit 4 e dica para fechar o NGENUITY
+- [ ] Com o NGENUITY aberto: algum comando → exit 4 (se a interface não abrir) ou exit 5 com dica para fechar o NGENUITY (se o helper disputar o dispositivo)
 - [ ] Digitação e movimento do mouse continuam normais durante todos os testes (interface vendor apenas)
 - [ ] `--dry-run` em qualquer comando de escrita imprime hex e o dispositivo não muda
 
@@ -74,7 +74,8 @@ Mouse:
 - [ ] `remap apply examples/haste2-remap.json -d haste2` → botão voltar envia F13 (testar em um key tester), avançar executa Ctrl+C / Ctrl+V
 - [ ] Arquivo com `"left": {"type": "disabled"}` sem `--allow-left-click` → exit 2, nada enviado
 - [ ] Arquivo com uma tecla inválida → exit 2 apontando `bindings.<botão>`, nada enviado
-- [ ] `reset -d haste2` → todos os botões voltam ao padrão
+- [ ] `reset -d haste2:dongle` → todos os botões voltam ao padrão
+- [ ] `remap apply examples/haste2-remap.json -d haste2:wired` e `reset -d haste2:wired` → exit 6 "não suportado pelo cabo", nada enviado
 - [ ] `remap apply examples/haste2-remap.json -d mkw100` → exit de "não suportado neste dispositivo", nada enviado
 - [ ] `reset -d mkw100` → só a iluminação volta ao padrão de fábrica (wave); nenhum comando `0xAB`/`0x08`/`0x0C` no `--dry-run`
 
@@ -172,3 +173,6 @@ desconectar o cabo com o dongle plugado (A→B), nenhum dispositivo conectado e 
 
 Ainda falta: decidir o remap/`reset` do mouse pelo cabo (recusado pelo firmware 1100: documentar como restrição ou capturar o
 NGENUITY pelo cabo), desconectar o cabo com o dongle plugado (A→B) e nenhum dispositivo conectado.
+
+Decisões após a execução (5): remap/`reset` do mouse pelo cabo passam a ser recusados (exit 6, "use o dongle") e o timeout
+passa a trazer a dica de fechar o NGENUITY. Falta: `list` sem nenhum dispositivo, e conferir em hardware as duas mudanças acima.
