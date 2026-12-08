@@ -176,3 +176,14 @@ NGENUITY pelo cabo), desconectar o cabo com o dongle plugado (A→B) e nenhum di
 
 Decisões após a execução (5): remap/`reset` do mouse pelo cabo passam a ser recusados (exit 6, "use o dongle") e o timeout
 passa a trazer a dica de fechar o NGENUITY. Falta: `list` sem nenhum dispositivo, e conferir em hardware as duas mudanças acima.
+
+### 2026-12-08 (6) — pendências da 9.2
+
+| Item | Resultado |
+|---|---|
+| Mouse no cabo: `remap apply examples/haste2-remap.json -d haste2:wired` | ✅ exit 6 "não suportado pelo cabo" + dica do dongle (também em `--json`) |
+| Mouse no cabo: `reset -d haste2:wired` | ✅ exit 6 + dica do dongle |
+| NGENUITY aberto (`NGenuity2`, `NGenuity2Helper`, `NGenuity2GeneralHelper`): `light color #ff0000 -d mkw100` repetido | ✅ 10 ok, a 11ª dá exit 5 (status `0xff` ao `0x02`) com a dica de fechar o NGENUITY/NGenuity2Helper |
+| Nenhum dispositivo conectado, NGENUITY fechado: `list` / `--json list` | ✅ "Nenhum dispositivo suportado encontrado." / `{"devices":[],"dfu":[]}`, exit 0 |
+
+Checklist concluído: todas as pendências da 9.2 foram verificadas em hardware.
