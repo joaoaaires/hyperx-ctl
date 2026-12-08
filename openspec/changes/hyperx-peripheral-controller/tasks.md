@@ -18,9 +18,9 @@
 ## 3. Engenharia reversa dinâmica (Windows)
 
 - [x] 3.1 Escrever `docs/re-capture-guide.md`: instalar USBPcap + Wireshark, filtro por endereço do dispositivo, um ajuste por captura
-- [ ] 3.2 Capturar com o NGENUITY: cor estática, cada efeito, brilho, cada estágio de DPI, polling rate, consulta de bateria, remap de botão, macro, reset — em cabo e dongle
+- [x] 3.2 Capturar com o NGENUITY: cor estática, cada efeito, brilho, cada estágio de DPI, polling rate, consulta de bateria, remap de botão, macro, reset — em cabo e dongle
 - [x] 3.3 Script `tools/pcap-to-fixtures.ts`: extrair relatórios HID das capturas para `test/fixtures/<device>/<caso>.hex`
-- [ ] 3.4 Confrontar capturas com a análise estática e corrigir a documentação de protocolo
+- [x] 3.4 Confrontar capturas com a análise estática e corrigir a documentação de protocolo
 
 ## 4. Transporte HID e registro de dispositivos
 
@@ -42,7 +42,7 @@
 ## 6. Protocolo do Alloy MKW100
 
 - [x] 6.1 Encode de cor estática, efeitos suportados, brilho e velocidade, com testes contra fixtures
-- [x] 6.2 Encode de remap/macros se suportado; caso contrário marcar capacidade como ausente no descritor
+- [x] 6.2 Marcar remap/macros como ausentes no descritor do MKW100 (o firmware recusa a sequência após `0xAB`); `reset` no teclado restaura só a iluminação
 - [x] 6.3 Encode da sequência de save/commit e reset de iluminação/padrões
 
 ## 7. Serviços
@@ -66,5 +66,12 @@
 
 - [x] 9.1 Escrever `docs/hardware-test.md` com checklist derivado dos cenários das specs
 - [ ] 9.2 Executar o checklist no Windows com MKW100 e Haste 2 (cabo e dongle), começando por leituras e reset, depois escritas
+  - Pausado em 2026-12-08. Registro completo em `docs/hardware-test.md` (execuções 1–5). Pendências:
+    - Remap/`reset` do mouse **pelo cabo**: o firmware (1100) responde status `0x01` a `0x20/5` e `0x22/7`; pelo dongle funciona.
+      Decidir: (A) documentar a restrição — `remap`/`reset` em `haste2:wired` → exit 6 "use o dongle", atualizando a spec
+      `input-remapping`, o design e o protocolo; ou (B) capturar o NGENUITY fazendo remap pelo cabo antes de decidir.
+    - Sem nenhum dispositivo conectado: `list` → "Nenhum dispositivo suportado encontrado." e exit 0.
+    - Conhecido: com o NGENUITY aberto não há exit 4; os comandos falham com timeout (exit 5). Decidir se isso basta ou se a
+      dica de fechar o NGENUITY deve aparecer também no timeout.
 - [x] 9.3 README com instalação no Windows, uso, avisos de segurança e nota legal sobre RE para interoperabilidade
 - [x] 9.4 Rodar `openspec validate hyperx-peripheral-controller --strict` e corrigir pendências

@@ -54,11 +54,28 @@ describe('Haste 2 Wireless — DPI & polling (5.2)', () => {
   it('encodes SET_DPI like NGENUITY', () => {
     expect(hex(P.buildSetDpi(cfg, 0))).toBe(hex(fixture(D, 'set-dpi.hex')[0]!));
   });
-  it('round-trips through the (presumed) GET layout', () => {
-    const r = P.buildSetDpi(cfg, 0);
-    r[0] = P.RSP.DPI;
-    r[1] = 2;
-    expect(P.parseDpi(r)).toEqual(cfg);
+  it('round-trips through the GET (0x33/2) layout', () => {
+    expect(P.parseDpi(P.buildDpiReport(cfg))).toEqual(cfg);
+  });
+  it('decodes the answer captured from hardware (factory stages, 4 of 5 enabled)', () => {
+    expect(P.parseDpi(fixture(D, 'get-dpi-response.hex')[0]!)).toEqual({
+      pollingHz: 1000,
+      active: 3,
+      stages: [
+        { dpi: 200, color: [255, 0, 0] },
+        { dpi: 400, color: [0, 0, 255] },
+        { dpi: 800, color: [255, 255, 0] },
+        { dpi: 1600, color: [0, 255, 0] },
+      ],
+    });
+  });
+  it('GET answer is the SET payload without the profile mask (hardware read-back)', () => {
+    const set = P.buildSetDpi(cfg, 0);
+    const get = P.buildDpiReport(cfg);
+    expect(hex(get.subarray(2, 30))).toBe(hex(set.subarray(4, 32)));
+  });
+  it('rejects reports that are not a DPI block', () => {
+    expect(P.parseDpi(P.req(P.RSP.DPI, 2))).toBeNull();
   });
   it('maps polling rates', () => {
     expect(P.POLLING_CODES).toEqual({ 125: 0x40, 250: 0x20, 500: 0x10, 1000: 0x08 });

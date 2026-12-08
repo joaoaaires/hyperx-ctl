@@ -1,6 +1,6 @@
 import { EFFECTS as KB_EFFECTS, brightnessLevel, lightingSteps, type Mkw100Effect } from '../devices/alloy-mkw100/protocol.js';
 import { MOUSE_EFFECTS, FRAME_INTERVAL_MS, effectFrames, type MouseEffect } from '../devices/pulsefire-haste2-wireless/effects.js';
-import { buildDirectLight, buildFrameUpload, buildSetBrightness, profileMask } from '../devices/pulsefire-haste2-wireless/protocol.js';
+import { buildFrameUpload, buildSetBrightness, profileMask } from '../devices/pulsefire-haste2-wireless/protocol.js';
 import { validation } from '../errors.js';
 import { DEFAULT_PALETTE, type RGB } from '../model.js';
 import type { Mkw100LightingState } from '../state.js';
@@ -100,11 +100,9 @@ async function applyMouse(ctx: ServiceContext, r: LightingRequest): Promise<Ligh
     const s = universal(ctx, t);
     await ensureMouseOnline(ctx, s);
     if (effect) {
-      if (effect === 'solid' && !save) {
-        await s.send(buildDirectLight(color));
-      } else {
-        await s.sendAll(buildFrameUpload(effectFrames(effect, color, r.speed ?? 3), mask, FRAME_INTERVAL_MS));
-      }
+      // Live changes (mask 0) also go through the frame upload: a single 0x44/2 direct frame is
+      // overwritten by the running onboard animation (hardware, fw 1100, 2026-12-08).
+      await s.sendAll(buildFrameUpload(effectFrames(effect, color, r.speed ?? 3), mask, FRAME_INTERVAL_MS));
     }
     if (r.brightness !== undefined) {
       if (save) await s.send(buildSetBrightness(r.brightness, mask));

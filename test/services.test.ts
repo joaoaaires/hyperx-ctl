@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyLighting } from '../src/services/lighting.js';
 import { getPerformance, setPerformance } from '../src/services/performance.js';
 import { getBattery } from '../src/services/battery.js';
-import { applyRemap, compileKeyboard, compileMouse, parseRemap, resetDefaults } from '../src/services/remapping.js';
+import { applyRemap, compileMouse, parseRemap, resetDefaults } from '../src/services/remapping.js';
 import { probe } from '../src/services/status.js';
 import { universalResponder, ackFor } from '../src/devices/pulsefire-haste2-wireless/session.js';
 import { mkw100Responder } from '../src/devices/alloy-mkw100/session.js';
@@ -42,10 +42,11 @@ describe('lighting service', () => {
     const { ctx } = ctxFor(mouse());
     await expect(applyLighting(ctx, { effect: 'wave' })).rejects.toMatchObject({ hint: expect.stringContaining('breathing') });
   });
-  it('mouse live colour uses direct light; --save uploads frames to profile 1', async () => {
+  it('mouse colour uploads frames: live with mask 0, --save to profile 1', async () => {
     const live = ctxFor(mouse());
     await applyLighting(live.ctx, { color: [0, 255, 0] });
-    expect(live.t.writes.map((w) => w.data[0])).toEqual([0x52, 0x44]);
+    expect(live.t.writes.map((w) => `${w.data[0]!.toString(16)}:${w.data[1]}`)).toEqual(['52:1', '44:3', '44:4', '42:2']);
+    expect(live.t.writes[3]!.data[2]).toBe(0); // mask 0 = live; a lone 0x44/2 frame is overwritten on hardware
     const saved = ctxFor(mouse());
     await applyLighting(saved.ctx, { color: [0, 255, 0], save: true });
     const ops = saved.t.writes.map((w) => `${w.data[0]!.toString(16)}:${w.data[1]}`);
@@ -60,12 +61,19 @@ describe('lighting service', () => {
 });
 
 describe('performance service', () => {
-  it('sets a complete config without reading', async () => {
+  it('sets a complete config even when the device cannot be read', async () => {
     const { ctx, t } = ctxFor(mouse('wired'));
     const v = await setPerformance(ctx, { stages: [400, 800, 1600, 3200], activeStage: 2, pollingHz: 1000 });
     expect(v).toMatchObject({ pollingHz: 1000, activeStage: 2 });
-    expect(t.writes.map((w) => w.data[0])).toEqual([0x32]);
-    expect(t.writes[0]!.data[6]).toBe(1);
+    const set = t.writes.filter((w) => w.data[0] === 0x32 && w.data[1] === 1);
+    expect(set).toHaveLength(1);
+    expect(set[0]!.data[6]).toBe(1);
+  });
+  it('a complete config keeps the stage colours the device reports', async () => {
+    const dpi = U.buildDpiReport({ pollingHz: 1000, active: 0, stages: [{ dpi: 200, color: [255, 0, 0] }, { dpi: 400, color: [0, 0, 255] }] });
+    const { ctx } = ctxFor(mouse(), universalResponder({ '32:2': (r) => [ackFor(r), dpi] }));
+    const v = await setPerformance(ctx, { stages: [800, 1600], activeStage: 1, pollingHz: 500 });
+    expect(v.stages.map((s) => s.color)).toEqual(['#ff0000', '#0000ff']);
   });
   it('rejects out-of-range DPI and unsupported polling before opening', async () => {
     const { ctx, opened } = ctxFor(mouse());
@@ -74,15 +82,13 @@ describe('performance service', () => {
     await expect(setPerformance(ctx, { pollingHz: 2000 })).rejects.toMatchObject({ hint: expect.stringContaining('1000') });
     expect(opened()).toBe(0);
   });
-  it('reads current config from the device (presumed 0x33 layout)', async () => {
-    const dpi = U.buildSetDpi({ pollingHz: 500, active: 0, stages: [{ dpi: 1600, color: [1, 2, 3] }] }, 0);
-    dpi[0] = U.RSP.DPI; dpi[1] = 2;
+  it('reads current config from the device (0x33/2)', async () => {
+    const dpi = U.buildDpiReport({ pollingHz: 500, active: 0, stages: [{ dpi: 1600, color: [1, 2, 3] }] });
     const { ctx } = ctxFor(mouse(), universalResponder({ '32:2': (r) => [ackFor(r), dpi] }));
     expect(await getPerformance(ctx)).toEqual({ device: 'haste2:dongle', pollingHz: 500, activeStage: 1, stages: [{ stage: 1, dpi: 1600, color: '#010203' }] });
   });
   it('partial update merges with what the device reports', async () => {
-    const dpi = U.buildSetDpi({ pollingHz: 500, active: 0, stages: [{ dpi: 800, color: [9, 9, 9] }, { dpi: 1600, color: [8, 8, 8] }] }, 0);
-    dpi[0] = U.RSP.DPI; dpi[1] = 2;
+    const dpi = U.buildDpiReport({ pollingHz: 500, active: 0, stages: [{ dpi: 800, color: [9, 9, 9] }, { dpi: 1600, color: [8, 8, 8] }] });
     const { ctx, t } = ctxFor(mouse(), universalResponder({ '32:2': (r) => [ackFor(r), dpi] }));
     const v = await setPerformance(ctx, { pollingHz: 1000 });
     expect(v.stages.map((s) => s.dpi)).toEqual([800, 1600]);
@@ -167,41 +173,33 @@ describe('remapping service', () => {
     expect(opened()).toBe(0);
     expect(() => parseRemap({ bindings: { back: { type: 'teleport' } } })).toThrow(/bindings\.back/);
   });
-  it('keyboard: CapsLock → Esc, Ctrl+Shift+Esc, media and macro', () => {
-    const plan = compileKeyboard(parseRemap({
-      bindings: {
-        CapsLock: { type: 'key', key: 'Esc' },
-        F12: { type: 'key', key: 'Esc', modifiers: ['LCtrl', 'LShift'] },
-        F11: { type: 'media', media: 'volume-up' },
-        F10: { type: 'macro', macro: 'm' },
-      },
-      macros: { m: { play: 'hold', steps: [{ tap: 'A' }] } },
-    }));
-    expect(plan.matrix[55]).toEqual([2, 0, 0x29, 0]);
-    expect(plan.matrix[13]).toEqual([2, 0x03, 0x29, 0]);
-    expect(plan.matrix[12]).toEqual([3, 0xe9, 0, 0]);
-    expect(plan.matrix[11]).toEqual([6, 0, 3, 0]);
-    expect(plan.macros).toHaveLength(1);
-  });
-  it('keyboard rejects DPI functions and play "times"', () => {
-    expect(() => compileKeyboard(parseRemap({ bindings: { F1: { type: 'dpi', fn: 'up' } } }))).toThrow(/DPI/);
-    expect(() => compileKeyboard(parseRemap({ bindings: { F1: { type: 'macro', macro: 'x' } }, macros: { x: { play: 'times', steps: [{ tap: 'A' }] } } }))).toThrow(/times/);
-  });
-  it('keyboard apply sends macros then key matrix', async () => {
-    const { ctx, t } = ctxFor(keyboard());
-    await applyRemap(ctx, parseRemap({ bindings: { F10: { type: 'macro', macro: 'm' } }, macros: { m: { steps: [{ tap: 'A' }] } } }));
-    const cmds = t.writes.filter((w) => w.data[1] === 4 && [0x0c, 0x08].includes(w.data[2]!)).map((w) => w.data[2]);
-    expect(cmds).toEqual([0x0c, 0x08]);
+  it('keyboard: remap and macros are unsupported and send nothing', async () => {
+    expect(keyboard().descriptor.capabilities.has('remap')).toBe(false);
+    expect(keyboard().descriptor.capabilities.has('macros')).toBe(false);
+    const { ctx, opened } = ctxFor(keyboard());
+    const file = parseRemap({ bindings: { F10: { type: 'macro', macro: 'm' } }, macros: { m: { steps: [{ tap: 'A' }] } } });
+    await expect(applyRemap(ctx, file)).rejects.toMatchObject({ code: 'UNSUPPORTED', message: /não suportado neste dispositivo/ });
+    expect(opened()).toBe(0);
   });
   it('reset: mouse buttons/macros, factory, keyboard', async () => {
     const m = ctxFor(mouse('wired'));
     await resetDefaults(m.ctx);
-    expect(m.t.writes.map((w) => `${w.data[0]!.toString(16)}:${w.data[1]}`)).toEqual(['20:5', '22:7']);
+    expect(m.t.writes.map((w) => `${w.data[0]!.toString(16)}:${w.data[1]}`)).toEqual([
+      '20:5', '22:7', '20:5', '22:7', // clear profile 1, then live
+      '20:5', '20:1', '20:2', // factory bindings written to profile 1…
+      '20:5', '20:1', '20:2', // …and live (the reset commands alone only apply after a power cycle)
+    ]);
+    const masks = m.t.writes.map((w) => w.data[2]);
+    expect(masks).toEqual([1, 1, 0, 0, 1, 1, 0, 0, 0, 0]); // 20:2 carries the page index at [2]
+    expect(m.t.writes[6]!.data.subarray(4, 8)).toEqual(new Uint8Array([U.FN.MOUSE, U.BUTTONS.left, 0x01, U.MOUSE_SECTION.CLICK]));
     const f = ctxFor(mouse('wired'));
     await resetDefaults(f.ctx, { factory: true });
     expect(f.t.writes.map((w) => `${w.data[0]!.toString(16)}:${w.data[1]}`)).toEqual(['10:2']);
     const k = ctxFor(keyboard());
-    expect(await resetDefaults(k.ctx)).toMatchObject({ reset: 'keys+lighting' });
+    expect(await resetDefaults(k.ctx)).toMatchObject({ reset: 'lighting' });
+    const kcmds = new Set(k.t.writes.map((w) => w.data[2]));
+    expect(kcmds.has(CMD.LIGHTING)).toBe(true);
+    for (const c of [CMD.UNLOCK, CMD.KEYMATRIX, CMD.MACRO]) expect(kcmds.has(c)).toBe(false);
     await expect(resetDefaults(ctxFor(keyboard()).ctx, { factory: true })).rejects.toMatchObject({ code: 'UNSUPPORTED' });
   });
 });

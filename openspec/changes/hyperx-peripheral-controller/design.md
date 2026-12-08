@@ -83,5 +83,5 @@ Sem migração: projeto novo. Para usar, o usuário fecha/desinstala o NGENUITY.
 ## Open Questions
 
 - VID/PID exatos do MKW100, do Haste 2 cabeado e do dongle — resolvido na fase de RE e registrado em `docs/protocol/`.
-- O MKW100 suporta remapeamento/macros onboard? E quais efeitos de luz o Haste 2 suporta? — A spec já cobre ambos os resultados ("não suportado").
+- O MKW100 suporta remapeamento/macros onboard? E quais efeitos de luz o Haste 2 suporta? — A spec já cobre ambos os resultados ("não suportado"). **Resolvido (MKW100):** não suportado. Em hardware (fw 2102), o teclado confirma o `0xAB`, mas recusa `0x02`, `0x08` e `0x0C` sem o handshake que o NGENUITY envia depois dele. Por isso as capacidades `remap`/`macros` ficam ausentes no descritor e o `reset` do teclado restaura só a iluminação.
 - Faixa/passo exatos de DPI e valores de polling rate suportados em cada modo — preenchidos no descritor do dispositivo.

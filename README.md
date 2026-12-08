@@ -10,7 +10,7 @@ O protocolo foi documentado por engenharia reversa do NGENUITY 2.39 — veja [`d
 | Iluminação (cor, efeitos, brilho) | ✅ breathing, cycle, solid, wave, stacking | ✅ solid, breathing, cycle (animação gravada como quadros) |
 | DPI / polling rate | — | ✅ até 5 estágios, 50–26000 DPI, 125/250/500/1000 Hz |
 | Bateria | — | ✅ nível + estado de carga |
-| Remapeamento / macros onboard | ✅ | ✅ |
+| Remapeamento / macros onboard | — (o teclado recusa a gravação) | ✅ |
 
 ## Instalação (Windows)
 
@@ -48,9 +48,9 @@ Com um único dispositivo compatível, `--device` é opcional.
 ### Remapeamento e macros
 
 Arquivos JSON validados por [`schemas/remap.schema.json`](schemas/remap.schema.json) (gerado por `hyperx-ctl schema`).
-Exemplos em [`examples/`](examples). Origem: botões do mouse (`left, right, middle, back, forward, dpi`)
-ou nomes de tecla HID no teclado (`CapsLock`, `F12`, `Pause`…). Ações: `default`, `disabled`, `key`
-(com `modifiers` no teclado), `mouse`, `scroll`, `media`, `dpi` (só mouse), `macro`.
+Só o Haste 2: no MKW100, `remap` sai com código 6 (não suportado) e `reset` restaura apenas a iluminação.
+Exemplos em [`examples/`](examples). Origem: botões do mouse (`left, right, middle, back, forward, dpi`).
+Ações: `default`, `disabled`, `key`, `mouse`, `scroll`, `media`, `dpi`, `macro`.
 
 O arquivo inteiro é validado antes de qualquer byte ser enviado.
 

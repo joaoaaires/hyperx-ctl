@@ -44,6 +44,6 @@ export async function ensureMouseOnline(ctx: ServiceContext, s: UniversalSession
     if (!(e instanceof HxError && e.code === 'TIMEOUT')) throw e;
   }
   if (!connected) {
-    throw new HxError('UNAVAILABLE', 'mouse indisponível: desligado, dormindo ou fora de alcance do dongle', 'mexa o mouse para acordá-lo e tente de novo');
+    throw new HxError('UNAVAILABLE', 'mouse indisponível: conectado pelo cabo (o dongle fica inativo), desligado, dormindo ou fora de alcance', 'se o cabo estiver conectado use --device haste2:wired; senão mexa o mouse para acordá-lo e tente de novo');
   }
 }

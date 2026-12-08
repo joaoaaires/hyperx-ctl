@@ -64,14 +64,21 @@ Páginas não usadas levam os padrões `[63]=0x05`, `[64]=0x03`.
 
 - **Brilho** (`[63]`): nível 1–5. NGENUITY: `min(5, trunc(pct/100*5 + 1))` → 0–19%→1, 20–39%→2, 40–59%→3, 60–79%→4, ≥80%→5. Não há "desligado" por este caminho.
 - **Velocidade** (`[64]`): 1 (lenta) – 5 (rápida).
-- **Direção da wave** (`[62]`): ângulo 180°→`0`, 360°→`1`, 270°→`2`, 90°→`3`. ⚠️ nomes (esquerda/direita/…) a confirmar visualmente.
-- Persistência: o firmware guarda o efeito ativo (não há comando de "salvar" separado). ⚠️ confirmar após reconectar.
+- **Direção da wave** (`[62]`): ângulo 180°→`0`, 360°→`1`, 270°→`2`, 90°→`3`. Confirmado em hardware (fw 2102, 2026-12-08):
+  `0` esquerda→direita, `1` direita→esquerda, `2` baixo→cima, `3` cima→baixo.
+- Persistência: o firmware guarda o efeito ativo (não há comando de "salvar" separado). Confirmado em hardware: cor e brilho
+  continuam depois de desconectar e reconectar o cabo.
 
 ## Key matrix (remapeamento, CMD `0x08`)
 
 Sequência (`CMDKBAlloyMKW100SetKeyMatrix`):
 
 1. `0xAB` + ACK → relatório com payload aleatório → `0x02` + ACK
+
+   ⚠️ **Bloqueado em hardware** (fw 2102, 2026-12-08): sem o relatório aleatório, o teclado confirma o `0xAB`, mas responde
+   status `0xff` ao `0x02`, mesmo 200 ms depois. Se esse `0x02` for ignorado, também recusa `0x08` e `0x0C`. O `0x02`
+   sozinho, sem transação aberta, também dá `0xff`. Iluminação (`0x0A`…`0x02`) funciona normalmente. É preciso descobrir
+   o que o NGENUITY envia nesse passo (código descompilado ou captura `remap-capslock-esc`).
 2. `0x08` com `[9]=0x0A`, espera 20 ms, ACK
 3. 9 páginas de 16 entradas × 4 bytes (`[1+4j..4+4j]`), entrada = índice `KeyMatrix.Y` da tecla (144 entradas)
 4. Página terminadora `AA 55`

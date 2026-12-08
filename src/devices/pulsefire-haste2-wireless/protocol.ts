@@ -23,7 +23,7 @@ export const RSP = {
   ACK: 0xff,
   DEVICE: 0x11,
   PROFILE: 0x15,
-  DPI: 0x33, // ⚠️ presumed (request+1 convention); not handled by NGENUITY
+  DPI: 0x33, // confirmed on hardware; not handled by NGENUITY
   BRIGHTNESS: 0x41,
   BATTERY: 0x51,
   CONNECTION: 0x53,
@@ -153,39 +153,61 @@ export interface DpiConfig {
   stages: DpiStage[];
 }
 
-export function buildSetDpi(cfg: DpiConfig, mask: number): Uint8Array {
-  const b = req(REQ.DPI, 1);
-  putMask(b, mask);
+/**
+ * DPI block shared by SET (0x32/1, at offset 4 after the profile mask) and the GET answer
+ * (0x33/2, at offset 2): polling, enabled-stage bitmask, active stage (0-based), then 5 bytes
+ * per stage: LE16 dpi/50, R, G, B. Confirmed on hardware (fw 1100) by write + read-back;
+ * factory stages read back as raw 4/8/16/32/64 = 200…3200 DPI, so there is no "−1" offset.
+ */
+function writeDpiBlock(b: Uint8Array, off: number, cfg: DpiConfig): void {
   const code = POLLING_CODES[cfg.pollingHz];
   if (code === undefined) throw new RangeError(`polling ${cfg.pollingHz}`);
-  b[4] = code;
-  b[5] = profileMask(cfg.stages.map((_, i) => i + 1));
-  b[6] = cfg.active;
+  b[off] = code;
+  b[off + 1] = profileMask(cfg.stages.map((_, i) => i + 1));
+  b[off + 2] = cfg.active;
   cfg.stages.forEach((s, i) => {
-    const o = 7 + i * 5;
-    const raw = s.dpi / DPI_STEP - 1;
+    const o = off + 3 + i * 5;
+    const raw = s.dpi / DPI_STEP;
     b[o] = raw & 0xff;
     b[o + 1] = raw >> 8;
     b[o + 2] = s.color[0];
     b[o + 3] = s.color[1];
     b[o + 4] = s.color[2];
   });
+}
+
+export function buildSetDpi(cfg: DpiConfig, mask: number): Uint8Array {
+  const b = req(REQ.DPI, 1);
+  putMask(b, mask);
+  writeDpiBlock(b, 4, cfg);
   return b;
 }
 
-/** ⚠️ Assumes the 0x33/2 answer mirrors the SET layout. Returns null when it does not look like one. */
+/** The 0x33/2 answer the mouse gives for a given configuration (tests and dry-run). */
+export function buildDpiReport(cfg: DpiConfig): Uint8Array {
+  const b = req(RSP.DPI, 2);
+  writeDpiBlock(b, 2, cfg);
+  return b;
+}
+
+/**
+ * Parses the 0x33/2 answer. Only enabled stages are returned (the mouse may keep more stored —
+ * factory: 5 stored, 4 enabled). Returns null when the report does not look like a DPI block.
+ */
 export function parseDpi(b: Uint8Array): DpiConfig | null {
-  const pollingHz = POLLING_FROM_CODE[b[4]!];
-  const enabled = b[5]!;
+  const pollingHz = POLLING_FROM_CODE[b[2]!];
+  const enabled = b[3]!;
   if (pollingHz === undefined || enabled === 0) return null;
   const stages: DpiStage[] = [];
   for (let i = 0; i < 8 && enabled & (1 << i); i++) {
-    const o = 7 + i * 5;
+    const o = 5 + i * 5;
     if (o + 4 >= b.length) break;
-    stages.push({ dpi: (le16(b, o) + 1) * DPI_STEP, color: [b[o + 2]!, b[o + 3]!, b[o + 4]!] });
+    const dpi = le16(b, o) * DPI_STEP;
+    if (dpi < DPI_MIN || dpi > DPI_MAX) return null;
+    stages.push({ dpi, color: [b[o + 2]!, b[o + 3]!, b[o + 4]!] });
   }
-  if (stages.length === 0 || b[6]! >= stages.length) return null;
-  return { pollingHz, active: b[6]!, stages };
+  if (stages.length === 0 || b[4]! >= stages.length) return null;
+  return { pollingHz, active: b[4]!, stages };
 }
 
 // ---------------------------------------------------------------- lighting

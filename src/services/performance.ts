@@ -101,7 +101,9 @@ export async function setPerformance(ctx: ServiceContext, r: PerformanceRequest)
   return withTransport(ctx, async (t) => {
     const s = universal(ctx, t);
     await ensureMouseOnline(ctx, s);
-    const current = complete ? undefined : await readConfig(s);
+    // Always read when possible so the stage indicator colours are kept; a full request still
+    // works if the read fails.
+    const current = complete ? await readConfig(s).catch(() => undefined) : await readConfig(s);
     const stages = r.stages
       ? r.stages.map((dpi, i) => ({ dpi, color: current?.stages[i]?.color ?? DEFAULT_PALETTE[i % DEFAULT_PALETTE.length]! }))
       : current!.stages;

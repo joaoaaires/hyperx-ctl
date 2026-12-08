@@ -1,6 +1,6 @@
 ## Purpose
 
-Remapear teclas e botões e gravar macros na memória onboard do Alloy MKW100 e do Pulsefire Haste 2 Wireless, dentro do que o firmware de cada um suporta.
+Remapear botões e gravar macros na memória onboard do Pulsefire Haste 2 Wireless. O Alloy MKW100 não tem remapeamento nem macros por esta ferramenta: o teclado recusa a sequência de gravação (confirmado em hardware).
 
 ## ADDED Requirements
 
@@ -16,10 +16,10 @@ O sistema SHALL atribuir a cada botão programável do Haste 2 uma ação: cliqu
 - **THEN** o sistema recusa a operação para evitar deixar o mouse inutilizável
 
 ### Requirement: Remapeamento de teclas do teclado
-O sistema SHALL, se o firmware do MKW100 suportar remapeamento onboard, atribuir ações a teclas do teclado; caso contrário, MUST reportar a função como não suportada para o modelo.
+O sistema MUST tratar remapeamento de teclas e macros como não suportados no MKW100 e reportar a função como não suportada para o modelo, sem enviar bytes ao dispositivo.
 
 #### Scenario: Teclado sem suporte a remapeamento
-- **WHEN** o protocolo do MKW100 não expõe remapeamento e o usuário tenta remapear uma tecla
+- **WHEN** o usuário tenta aplicar um remapeamento ou uma macro ao MKW100
 - **THEN** o sistema informa "não suportado neste dispositivo" sem enviar bytes
 
 ### Requirement: Macros onboard
@@ -41,8 +41,12 @@ O sistema SHALL aceitar remapeamentos e macros a partir de um arquivo de configu
 - **THEN** o sistema aponta a entrada inválida e não aplica nenhuma das alterações
 
 ### Requirement: Restauração de padrões
-O sistema SHALL restaurar o mapeamento de fábrica de botões/teclas de cada dispositivo.
+O sistema SHALL restaurar o mapeamento de fábrica dos botões do Haste 2. No MKW100, que não tem remapeamento, a restauração de padrões SHALL restaurar a iluminação de fábrica.
 
 #### Scenario: Reset do mouse
 - **WHEN** o usuário executa a restauração de padrões do Haste 2
 - **THEN** todos os botões voltam ao comportamento original de fábrica
+
+#### Scenario: Reset do teclado
+- **WHEN** o usuário executa a restauração de padrões do MKW100
+- **THEN** o sistema restaura a iluminação de fábrica e não envia comandos de remapeamento ou macro

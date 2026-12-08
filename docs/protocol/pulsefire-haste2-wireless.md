@@ -44,7 +44,7 @@ O NGENUITY aplica ao vivo com máscara 0 e grava onboard com a máscara do perfi
 | `0x22` | 3 | MACRO_PAGE | `[2]` página, `[4..]` até 15 ações × 4 bytes | ACK |
 | `0x22` | 7 | MACRO_RESET | `[2..3]` máscara, `[4]` 1=apagar MCU | ACK |
 | `0x32` | 1 | SET_DPI | ver abaixo | ACK |
-| `0x32` | 2 | GET_DPI | — | ⚠️ não tratado pelo NGENUITY; resposta presumida `0x33/2` com o mesmo layout do SET |
+| `0x32` | 2 | GET_DPI | — | ACK + `0x33/2`: bloco de DPI do SET **sem** a máscara de perfis (`[2]` polling, `[3]` estágios habilitados, `[4]` ativo, `[5 + 5i]` estágios). Não tratado pelo NGENUITY; confirmado em hardware |
 | `0x36` | 1 | SET_SENSOR | `[2..3]` máscara, `[4]` snap, `[5]` ângulo, `[6]` tune, `[7]` LOD (0=1 mm, 2=2 mm) | ACK |
 | `0x40` | 1 | SET_BRIGHTNESS | `[2..3]` máscara, `[4]` 0–255 | ACK |
 | `0x40` | 2 | GET_BRIGHTNESS | `[2]` máscara low | `0x41/2`: `[2]` 0–255 |
@@ -69,8 +69,19 @@ O NGENUITY aplica ao vivo com máscara 0 e grava onboard com a máscara do perfi
 
 ```
 [2..3] máscara de perfis   [4] polling   [5] bitmask de estágios habilitados (bit i = estágio i+1)
-[6] estágio ativo (0-based ⚠️)   [7 + 5i] estágio i: LE16 (dpi/50 − 1), R, G, B (cor indicadora)
+[6] estágio ativo (0-based)   [7 + 5i] estágio i: LE16 (dpi/50), R, G, B (cor indicadora)
 ```
+
+**Validado em hardware** (fw 1100 via dongle, 2026-12-08), com escrita seguida de leitura (`0x32/1` → `0x32/2`):
+
+- A resposta `0x33/2` repete byte a byte o bloco enviado a partir de `[4]` do SET.
+- O estágio ativo é 0-based: a CLI mandou `--active 2` e o byte lido foi `01`.
+- A unidade é `dpi/50`, **sem** o `− 1` que aparecia na análise estática. Os estágios de fábrica são guardados
+  como 4/8/16/32/64 (200/400/800/1600/3200 DPI). O usuário confirmou 1600 DPI no estágio ativo, de índice 3.
+  Com `− 1`, esse estágio daria 1650.
+- O firmware guarda 5 estágios, mas só os habilitados no bitmask `[5]` entram no ciclo. Na fábrica são 4
+  (`0x0f`): o 5º estágio (3200, branco) fica guardado mas desabilitado.
+- ⚠️ Ainda falta uma captura do NGENUITY (`dpi-400-800-1600-3200`) para confirmar que o próprio NGENUITY grava `dpi/50`.
 
 - DPI: 50–26000 (`MaxDPI = 26000`), passo 50. NGENUITY usa até 5 estágios.
 - Polling: `0x08`=1000 Hz, `0x10`=500 Hz, `0x20`=250 Hz, `0x40`=125 Hz (o enum também tem 2/4/8 kHz, **não suportados** neste mouse).
@@ -80,6 +91,8 @@ O NGENUITY aplica ao vivo com máscara 0 e grava onboard com a máscara do perfi
 O mouse tem 1 LED (`LedSequenceNumber = 1`).
 
 - **Ao vivo (efêmero):** `0x44/2` página 0 com RGB em `[4..6]`. O NGENUITY anima efeitos enviando quadros a 20 fps.
+  Em hardware (fw 1100, 2026-12-08), um quadro `0x44/2` isolado é sobrescrito pela animação onboard em execução. Por isso a CLI
+  aplica cor/efeito ao vivo pelo mesmo upload de quadros abaixo, com máscara 0 (verificado: cor fixa, respiração, ciclo).
 - **Persistente (onboard):** quadros pré-calculados (até 120) via `0x44/3` + `0x44/4` (uma página por quadro), finalizados com `0x42/2`:
   `[2..3]` máscara, `[4]` modo `06` (FrameLighting), `[5..6]` intervalo entre quadros em ms (LE16, 50 = 20 fps), `[7]` direção 0, `[8]` 0.
 - Modos nativos do `0x42/2` existem no protocolo (`01` sólido, `02` respiração, `03` onda, `04` ciclo), mas o NGENUITY **não os usa** para este mouse ⚠️.
@@ -101,6 +114,11 @@ Entrada de 4 bytes `[função, origem, destino, extra]`:
 | Extra | `04` | `00` desabilitar, `01` DPI+, `02` DPI−, `03` DPI ciclo ↑, `04` ciclo ↓, `05` clutch | 0 |
 
 Sequência: `KEY_ASSIGN_RESET` (máscara, `[4]=0`) → header → páginas (15 entradas/página).
+
+**Reset em hardware** (fw 1100, 2026-12-08): `KEY_ASSIGN_RESET`/`MACRO_RESET` limpam o perfil onboard, mas os botões em uso
+só mudam depois de desligar e ligar o mouse, e com máscara 0 um remap salvo no perfil sobrevive. `[4]=1` com máscara 0 também
+não aplica ao vivo. Por isso o `reset` da CLI limpa o perfil e grava explicitamente o mapeamento de fábrica (L, R, M, back,
+forward, DPI ciclo) no perfil e ao vivo. Isso aplica na hora e mantém depois de religar.
 
 ## Macros (`0x22`)
 

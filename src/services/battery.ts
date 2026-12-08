@@ -26,7 +26,7 @@ export async function getBattery(ctx: ServiceContext): Promise<BatteryView> {
       rsp = await s.query(buildGetBattery(), RSP.BATTERY, 2);
     } catch (e) {
       if (e instanceof HxError && e.code === 'TIMEOUT') {
-        throw new HxError('UNAVAILABLE', 'bateria indisponível: mouse inativo', 'mexa o mouse para acordá-lo e tente de novo');
+        throw new HxError('UNAVAILABLE', 'bateria indisponível: mouse inativo', 'se o cabo estiver conectado use --device haste2:wired; senão mexa o mouse para acordá-lo e tente de novo');
       }
       throw e;
     }

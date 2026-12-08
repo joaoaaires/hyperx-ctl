@@ -1,20 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { MKW100_KEYS } from '../devices/alloy-mkw100/layout.js';
-import {
-  KEY_TYPE,
-  MACRO_PLAY,
-  MAX_MACROS,
-  MODIFIER_BITS,
-  brightnessLevel,
-  defaultMatrix,
-  keyMatrixSteps,
-  lightingSteps,
-  macroBlob,
-  macroSteps,
-  type MatrixEntry,
-  type Mkw100MacroEvent,
-} from '../devices/alloy-mkw100/protocol.js';
-import { MEDIA, isModifier, keyUsage } from '../devices/hid-usage.js';
+import { brightnessLevel, lightingSteps } from '../devices/alloy-mkw100/protocol.js';
+import { MEDIA, keyUsage } from '../devices/hid-usage.js';
 import * as U from '../devices/pulsefire-haste2-wireless/protocol.js';
 import { HxError, validation } from '../errors.js';
 import { DEFAULT_PALETTE } from '../model.js';
@@ -171,86 +157,6 @@ function mouseEntry(where: string, src: number, a: Action, file: RemapFile, grou
   }
 }
 
-// ---------------------------------------------------------------- keyboard (MKW100)
-
-interface KeyboardPlan {
-  matrix: MatrixEntry[];
-  macros: Mkw100MacroEvent[][];
-}
-
-function mkw100Key(where: string, name: string) {
-  const usage = keyUsage(name);
-  const key =
-    MKW100_KEYS.find((k) => k.name.toLowerCase() === name.toLowerCase() && !k.name.startsWith('TopLed')) ??
-    (usage !== undefined ? MKW100_KEYS.find((k) => k.usage === usage) : undefined);
-  if (!key || key.name.startsWith('TopLed')) throw at(where, `tecla "${name}" não existe no MKW100`);
-  return key;
-}
-
-export function compileKeyboard(file: RemapFile): KeyboardPlan {
-  const matrix = defaultMatrix();
-  const macroNames: string[] = [];
-  const macros: Mkw100MacroEvent[][] = [];
-  for (const [name, a] of Object.entries(file.bindings)) {
-    const where = `bindings.${name}`;
-    const key = mkw100Key(where, name);
-    let e: MatrixEntry;
-    switch (a.type) {
-      case 'default':
-        e = [KEY_TYPE.DEFAULT, 0, 0, 0];
-        break;
-      case 'disabled':
-        e = [KEY_TYPE.DISABLED, 0, 0, 0];
-        break;
-      case 'key': {
-        const u = usageOf(where, a.key);
-        let mods = 0;
-        for (const m of a.modifiers ?? []) {
-          const mu = usageOf(where, m);
-          if (!isModifier(mu)) throw at(where, `"${m}" não é um modificador`);
-          mods |= MODIFIER_BITS[mu]!;
-        }
-        e = isModifier(u) ? [KEY_TYPE.KEY, mods | MODIFIER_BITS[u]!, 0, 0] : [KEY_TYPE.KEY, mods, u, 0];
-        break;
-      }
-      case 'mouse':
-        e = [KEY_TYPE.MOUSE, a.double ? 2 : 1, MOUSE_BITS[a.button], 0];
-        break;
-      case 'scroll':
-        e = [KEY_TYPE.MOUSE, 3, a.direction === 'up' ? 0x01 : 0xff, 0];
-        break;
-      case 'media': {
-        const u = MEDIA[a.media]!;
-        e = [KEY_TYPE.MEDIA, u & 0xff, u >> 8, 0];
-        break;
-      }
-      case 'dpi':
-        throw at(where, 'funções de DPI não existem no teclado');
-      case 'macro': {
-        const m = file.macros[a.macro];
-        if (!m) throw at(where, `macro "${a.macro}" não definida em "macros"`);
-        if (m.play === 'times') throw at(`macros.${a.macro}`, 'o MKW100 não suporta play "times" (use once, toggle ou hold)');
-        let idx = macroNames.indexOf(a.macro);
-        if (idx < 0) {
-          idx = macroNames.push(a.macro) - 1;
-          macros.push(macroEvents(`macros.${a.macro}`, m));
-        }
-        const play = m.play === 'once' ? MACRO_PLAY.once : m.play === 'toggle' ? MACRO_PLAY.repeat : MACRO_PLAY.hold;
-        e = [KEY_TYPE.MACRO, idx, play, 0];
-        break;
-      }
-    }
-    matrix[key.matrix] = e;
-  }
-  if (macros.length > MAX_MACROS) throw validation(`no máximo ${MAX_MACROS} macros`);
-  try {
-    macroBlob(macros);
-  } catch (e) {
-    throw validation(`macros excedem a memória do teclado: ${(e as Error).message}`);
-  }
-  return { matrix, macros };
-}
-
 // ---------------------------------------------------------------- apply / reset
 
 export interface RemapResult {
@@ -263,15 +169,6 @@ export interface RemapResult {
 export async function applyRemap(ctx: ServiceContext, file: RemapFile, opts: RemapOptions = {}): Promise<RemapResult> {
   requireCapability(ctx, 'remap', 'remapeamento');
   const count = Object.keys(file.bindings).length;
-  if (ctx.device.descriptor.kind === 'keyboard') {
-    const plan = compileKeyboard(file); // full validation before any byte
-    await withTransport(ctx, async (t) => {
-      const s = mkw100(ctx, t);
-      if (plan.macros.length) await s.run(macroSteps(macroBlob(plan.macros)));
-      await s.run(keyMatrixSteps(plan.matrix));
-    });
-    return { device: ctx.device.id, bindings: count, macros: plan.macros.length, persisted: true };
-  }
   const plan = compileMouse(file, opts);
   await withTransport(ctx, async (t) => {
     const s = universal(ctx, t);
@@ -285,10 +182,25 @@ export async function applyRemap(ctx: ServiceContext, file: RemapFile, opts: Rem
   return { device: ctx.device.id, bindings: count, macros: plan.groups.length, persisted: file.save };
 }
 
+/** Haste 2 factory button behaviour, written explicitly by `reset` (see resetDefaults). */
+const MOUSE_FACTORY_BINDINGS: RemapFile = {
+  save: false,
+  profile: 1,
+  macros: {},
+  bindings: {
+    left: { type: 'mouse', button: 'left' },
+    right: { type: 'mouse', button: 'right' },
+    middle: { type: 'mouse', button: 'middle' },
+    back: { type: 'mouse', button: 'back' },
+    forward: { type: 'mouse', button: 'forward' },
+    dpi: { type: 'dpi', fn: 'cycle-up' },
+  },
+};
+
 export interface ResetOptions {
   /** Mouse only: full factory reset (also DPI, lighting…). */
   factory?: boolean;
-  save?: boolean;
+  /** Onboard profile that is also cleared (default 1). */
   profile?: number;
 }
 
@@ -297,7 +209,7 @@ export async function resetDefaults(ctx: ServiceContext, opts: ResetOptions = {}
     if (opts.factory) throw new HxError('UNSUPPORTED', 'o MKW100 não tem comando de reset de fábrica; use reset sem --factory');
     await withTransport(ctx, async (t) => {
       const s = mkw100(ctx, t);
-      await s.run(keyMatrixSteps(defaultMatrix()));
+      // The keyboard has no remapping (see its descriptor): reset restores only the factory lighting.
       await s.run(lightingSteps({ effect: 'wave', level: brightnessLevel(100), speed: 3, direction: 0, colors: DEFAULT_PALETTE }));
     });
     if (!ctx.dryRun) {
@@ -305,7 +217,7 @@ export async function resetDefaults(ctx: ServiceContext, opts: ResetOptions = {}
       delete st.mkw100Lighting;
       ctx.state.save(st);
     }
-    return { device: ctx.device.id, reset: 'keys+lighting' };
+    return { device: ctx.device.id, reset: 'lighting' };
   }
   await withTransport(ctx, async (t) => {
     const s = universal(ctx, t);
@@ -314,13 +226,16 @@ export async function resetDefaults(ctx: ServiceContext, opts: ResetOptions = {}
       await s.send(U.buildFactoryReset());
       return;
     }
-    if (opts.save) {
-      const mask = U.profileMask([opts.profile ?? 1]);
-      await s.send(U.buildKeyAssignReset(mask, true));
-      await s.send(U.buildMacroReset(mask, true));
-    }
+    // Hardware (fw 1100, 2026-12-08): the reset commands clear the onboard profile, but the buttons
+    // in use only change after a power cycle, and a live-only (mask 0) reset leaves a saved remap in
+    // place. So clear the profile and then write the factory bindings explicitly, to the profile and live.
+    const mask = U.profileMask([opts.profile ?? 1]);
+    await s.send(U.buildKeyAssignReset(mask, true));
+    await s.send(U.buildMacroReset(mask, true));
     await s.send(U.buildKeyAssignReset(0, false));
     await s.send(U.buildMacroReset(0, false));
+    const factory = compileMouse(MOUSE_FACTORY_BINDINGS, { allowLeftClick: true });
+    for (const m of [mask, 0]) await s.sendAll(U.buildKeyAssign(factory.entries, m));
   });
   return { device: ctx.device.id, reset: opts.factory ? 'factory' : 'buttons+macros' };
 }

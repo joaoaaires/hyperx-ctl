@@ -225,7 +225,7 @@ export async function run(argv: readonly string[], deps: CliDeps = defaultDeps()
   // ------------------------------------------------------------------ remap / reset
   program
     .command('remap')
-    .description('remapeamento de botões/teclas e macros')
+    .description('remapeamento de botões e macros do mouse')
     .command('apply <arquivo>')
     .description('aplica um arquivo JSON (ver schemas/remap.schema.json)')
     .option('--allow-left-click', 'confirma alterar o clique esquerdo do mouse')
@@ -237,12 +237,11 @@ export async function run(argv: readonly string[], deps: CliDeps = defaultDeps()
 
   program
     .command('reset')
-    .description('restaura os padrões de fábrica de botões/teclas (e iluminação no teclado)')
+    .description('restaura os padrões de fábrica: botões e macros no mouse, iluminação no teclado')
     .option('--factory', 'mouse: reset de fábrica completo (DPI, luz, botões)')
-    .option('--save', 'mouse: limpa também o perfil onboard')
-    .option('--profile <n>', 'perfil onboard (padrão 1)', intArg('perfil'))
+    .option('--profile <n>', 'mouse: perfil onboard que também é limpo (padrão 1)', intArg('perfil'))
     .option('-y, --yes', 'confirma operações destrutivas')
-    .action(async (o: { factory?: boolean; save?: boolean; profile?: number; yes?: boolean }) => {
+    .action(async (o: { factory?: boolean; profile?: number; yes?: boolean }) => {
       if (o.factory && !o.yes && !g().dryRun) throw validation('o reset de fábrica apaga toda a configuração do mouse; confirme com --yes');
       const r = await resetDefaults(await context(() => true), o);
       out(g(), `${r.device}: padrões restaurados (${r.reset})`, r);
@@ -263,6 +262,7 @@ export async function run(argv: readonly string[], deps: CliDeps = defaultDeps()
 
 function virtualDevice(selector: string | undefined, accept: (d: DiscoveredDevice) => boolean, _cap?: Capability): DiscoveredDevice {
   const s = selector?.toLowerCase();
+  const named = s ? DESCRIPTORS.find((x) => x.id === s || x.aliases.includes(s) || s.startsWith(`${x.aliases[0]}:`)) : undefined;
   for (const descriptor of DESCRIPTORS) {
     for (const m of descriptor.matches) {
       const d: DiscoveredDevice = {
@@ -276,6 +276,7 @@ function virtualDevice(selector: string | undefined, accept: (d: DiscoveredDevic
       if (!s || s === d.id || s === descriptor.id || descriptor.aliases.includes(s)) return d;
     }
   }
+  if (named) throw new HxError('UNSUPPORTED', `não suportado neste dispositivo (${named.name})`);
   throw new HxError('NOT_FOUND', `nenhum modelo compatível corresponde a "${selector}"`);
 }
 

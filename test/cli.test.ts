@@ -119,6 +119,15 @@ describe('cli', () => {
     expect(h.transports).toHaveLength(0);
   });
 
+  it('remap on the MKW100 is unsupported (exit 6) and sends nothing', async () => {
+    const h = harness([KB, WIRED]);
+    expect(await h.run('-d', 'mkw100', 'remap', 'apply', 'examples/haste2-remap.json')).toBe(6);
+    expect(h.stderr).toContain('não suportado neste dispositivo');
+    expect(h.transports).toHaveLength(0);
+    const dry = harness([]);
+    expect(await dry.run('--dry-run', '-d', 'mkw100', 'remap', 'apply', 'examples/haste2-remap.json')).toBe(6);
+  });
+
   it('schema prints a JSON Schema', async () => {
     const h = harness([]);
     expect(await h.run('schema')).toBe(0);

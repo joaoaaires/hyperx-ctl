@@ -194,7 +194,9 @@ export const MACRO_PLAY = { once: 0, repeat: 2, hold: 3 } as const;
 function unlockSteps(): Step[] {
   // NGENUITY also writes one report filled by Random.NextBytes (including the report-ID byte);
   // with a non-zero report ID that write is rejected by Windows, so in practice it almost never
-  // reaches the device. We skip it. ⚠️ confirm with a capture.
+  // reaches the device. We skip it. ⚠️ Hardware (fw 2102, 2026-12-08): without it the keyboard
+  // ACKs 0xAB but refuses the following 0x02 (status 0xff, even after 200 ms) and, when that is
+  // ignored, also 0x08/0x0C. Keyboard remap does not work until this handshake is known.
   return [cmdStep(CMD.UNLOCK, 7), cmdStep(CMD.END, 10)];
 }
 

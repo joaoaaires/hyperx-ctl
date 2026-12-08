@@ -91,7 +91,12 @@ export function selectDevice(
   let pool = compatible;
   if (selector) {
     const s = selector.toLowerCase();
-    pool = compatible.filter((d) => d.id === s || d.descriptor.id === s || d.descriptor.aliases.includes(s));
+    const matches = (d: DiscoveredDevice) => d.id === s || d.descriptor.id === s || d.descriptor.aliases.includes(s);
+    pool = compatible.filter(matches);
+    const present = devices.find(matches);
+    if (pool.length === 0 && present) {
+      throw new HxError('UNSUPPORTED', `não suportado neste dispositivo (${present.descriptor.name})`, listHint(compatible));
+    }
     if (pool.length === 0) {
       throw new HxError('NOT_FOUND', `nenhum dispositivo compatível corresponde a "${selector}"`, listHint(compatible));
     }

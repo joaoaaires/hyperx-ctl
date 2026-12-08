@@ -20,9 +20,9 @@ Commands:
   dpi                estágios de DPI do mouse
   polling            polling rate do mouse
   light              iluminação RGB
-  remap              remapeamento de botões/teclas e macros
-  reset [options]    restaura os padrões de fábrica de botões/teclas (e
-                     iluminação no teclado)
+  remap              remapeamento de botões e macros do mouse
+  reset [options]    restaura os padrões de fábrica: botões e macros no mouse,
+                     iluminação no teclado
   schema             imprime o JSON Schema do arquivo de remapeamento
   help [command]     display help for command
 "

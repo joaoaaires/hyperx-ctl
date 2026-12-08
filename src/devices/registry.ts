@@ -40,7 +40,9 @@ export const ALLOY_MKW100: DeviceDescriptor = {
     { vendorId: 0x0951, productId: 0x1756, interface: 0, connection: 'wired' },
   ],
   forbidden: [{ vendorId: 0x03f0, productId: 0x0c8f }],
-  capabilities: new Set<Capability>(['lighting', 'remap', 'macros']),
+  // No 'remap'/'macros': on fw 2102 the keyboard ACKs 0xAB but refuses 0x02/0x08/0x0C without the
+  // handshake NGENUITY sends after it (see docs/protocol/alloy-mkw100.md).
+  capabilities: new Set<Capability>(['lighting']),
   policy: createMkw100Policy,
   responder: mkw100Responder,
 };

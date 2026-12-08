@@ -1,0 +1,3 @@
+# source: hardware, Haste 2 Wireless fw 1100 via dongle, 2026-12-08 - answer to 0x32/2 with factory DPI stages
+# expected: polling 1000 Hz, 4 of 5 stored stages enabled, active index 3 (1600 DPI, confirmed by the user)
+IN 3302080f030400ff000008000000ff1000ffff00200000ff004000ffffff00000000000000000000000000000000000000000000000000000000000000000000
