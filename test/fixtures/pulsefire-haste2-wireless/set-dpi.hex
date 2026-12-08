@@ -1,0 +1,3 @@
+# source: static analysis of NGENUITY 2.39 (MouseDpiCMD). Pending USB capture confirmation.
+# input: polling 1000 Hz, active stage index 1, stages 400 red, 800 yellow, 1600 green, 3200 blue, live (mask 0)
+32010000080f010700ff00000f00ffff001f0000ff003f000000ff00000000000000000000000000000000000000000000000000000000000000000000000000

@@ -1,0 +1,16 @@
+{
+  "$schema": "../schemas/remap.schema.json",
+  "save": true,
+  "profile": 1,
+  "bindings": {
+    "back": { "type": "key", "key": "F13" },
+    "forward": { "type": "macro", "macro": "copiar-colar" },
+    "dpi": { "type": "dpi", "fn": "cycle-up" }
+  },
+  "macros": {
+    "copiar-colar": {
+      "play": "once",
+      "steps": [{ "down": "LCtrl" }, { "tap": "C" }, { "delay": 50 }, { "tap": "V" }, { "up": "LCtrl" }]
+    }
+  }
+}

@@ -1,0 +1,295 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "save": {
+      "default": false,
+      "type": "boolean"
+    },
+    "profile": {
+      "default": 1,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+    },
+    "bindings": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "default"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "description": "Comportamento de fábrica"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "disabled"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "key"
+              },
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Nome de tecla HID, ex.: \"F13\", \"LCtrl\", \"A\""
+              },
+              "modifiers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Nome de tecla HID, ex.: \"F13\", \"LCtrl\", \"A\""
+                }
+              }
+            },
+            "required": [
+              "type",
+              "key"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "mouse"
+              },
+              "button": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "right",
+                  "middle",
+                  "back",
+                  "forward"
+                ]
+              },
+              "double": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "button"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "scroll"
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "direction"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "media"
+              },
+              "media": {
+                "type": "string",
+                "enum": [
+                  "volume-up",
+                  "volume-down",
+                  "mute",
+                  "play-pause",
+                  "next",
+                  "previous",
+                  "stop",
+                  "calculator",
+                  "mail",
+                  "browser",
+                  "my-computer"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "media"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "dpi"
+              },
+              "fn": {
+                "type": "string",
+                "enum": [
+                  "cycle-up",
+                  "cycle-down",
+                  "up",
+                  "down",
+                  "clutch"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "fn"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "macro"
+              },
+              "macro": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "macro"
+            ]
+          }
+        ]
+      }
+    },
+    "macros": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "play": {
+            "default": "once",
+            "type": "string",
+            "enum": [
+              "once",
+              "times",
+              "toggle",
+              "hold"
+            ]
+          },
+          "repeat": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 255
+          },
+          "defaultDelayMs": {
+            "default": 30,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "steps": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "down": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "down"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "up": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "up"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tap": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "tap"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "delay": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 65535
+                    }
+                  },
+                  "required": [
+                    "delay"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}

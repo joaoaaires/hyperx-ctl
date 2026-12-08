@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`cli > --help lists every command 1`] = `
+"Usage: hyperx-ctl [options] [command]
+
+Controle do HyperX Alloy MKW100 e do Pulsefire Haste 2 Wireless sem o NGENUITY
+
+Options:
+  -V, --version      output the version number
+  -d, --device <id>  dispositivo (id do \`list\`, modelo ou apelido: mkw100,
+                     haste2)
+  --json             saída em JSON (apenas JSON no stdout)
+  --dry-run          mostra os relatórios em hexadecimal sem enviar nada
+  --timeout <ms>     timeout de resposta do dispositivo (default: 1000)
+  -h, --help         display help for command
+
+Commands:
+  list [options]     lista os dispositivos suportados conectados
+  battery            nível e estado de carga da bateria do mouse
+  dpi                estágios de DPI do mouse
+  polling            polling rate do mouse
+  light              iluminação RGB
+  remap              remapeamento de botões/teclas e macros
+  reset [options]    restaura os padrões de fábrica de botões/teclas (e
+                     iluminação no teclado)
+  schema             imprime o JSON Schema do arquivo de remapeamento
+  help [command]     display help for command
+"
+`;

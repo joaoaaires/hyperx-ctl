@@ -1,0 +1,9 @@
+# Proprietary binaries and RE outputs (never commit)
+refs/
+re/
+captures/
+# Build
+node_modules/
+dist/
+coverage/
+.DS_Store

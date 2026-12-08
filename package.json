@@ -1,0 +1,29 @@
+{
+  "name": "hyperx-ctl",
+  "version": "0.1.0",
+  "description": "Open controller for HyperX Alloy MKW100 and Pulsefire Haste 2 Wireless (Windows, HID)",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "hyperx-ctl": "dist/cli/main.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/cli/main.js"
+  },
+  "dependencies": {
+    "commander": "^15.1.0",
+    "node-hid": "^3.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
