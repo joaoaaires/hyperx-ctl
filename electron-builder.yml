@@ -8,6 +8,8 @@ directories:
 files:
   - out/**
   - package.json
+  # tray/notification icons, imported with ?asset (read from disk at runtime)
+  - resources/**
   # bundled into the renderer by Vite; not needed at runtime
   - '!**/node_modules/{react,react-dom,scheduler}/**'
   # only the Windows x64 HID binary is used
@@ -16,6 +18,7 @@ files:
 # The native .node file must live outside the asar archive to be loaded.
 asarUnpack:
   - '**/node_modules/node-hid/**'
+  - resources/**
 # node-hid v3 is N-API with prebuilt binaries for win32-x64: no rebuild for Electron's ABI.
 npmRebuild: false
 # No auto-update (out of scope).

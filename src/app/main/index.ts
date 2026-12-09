@@ -147,9 +147,15 @@ function run(): void {
   void app.whenReady().then(async () => {
     app.setAppUserModelId('com.hyperx-ctl.desktop');
     if (!smokeMode) {
-      tray = new Tray(trayIcon());
-      tray.on('click', showWindow);
-      updateTray();
+      try {
+        tray = new Tray(trayIcon());
+        tray.on('click', showWindow);
+        updateTray();
+      } catch (err) {
+        // never let a missing icon keep the app from starting (window and monitor still work)
+        console.error('tray:', err);
+        tray = null;
+      }
     }
     // First enumeration before notifications: starting the app does not announce every device.
     await monitor.tick();
