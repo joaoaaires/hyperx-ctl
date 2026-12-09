@@ -1,7 +1,12 @@
 /** Names → HID usages (Keyboard page 0x07 and Consumer page 0x0C). Case-insensitive lookups. */
 
 const KEYS: Record<string, number> = {};
-const add = (usage: number, ...names: string[]) => names.forEach((n) => (KEYS[n.toLowerCase()] = usage));
+/** One canonical name per key, in usage order of definition (for pickers). */
+export const KEY_NAMES: string[] = [];
+const add = (usage: number, ...names: string[]) => {
+  KEY_NAMES.push(names[0]!);
+  names.forEach((n) => (KEYS[n.toLowerCase()] = usage));
+};
 
 for (let i = 0; i < 26; i++) add(4 + i, String.fromCharCode(65 + i));
 for (let i = 1; i <= 9; i++) add(29 + i, String(i), `Digit${i}`);

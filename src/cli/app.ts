@@ -1,7 +1,7 @@
 import { Command, CommanderError, Option } from 'commander';
 import { discover, enumerateHid, openDevice, selectDevice, type DiscoveredDevice, type HidInfo } from '../devices/discovery.js';
 import { DESCRIPTORS, type Capability } from '../devices/registry.js';
-import { EXIT_CODES, HxError, validation } from '../errors.js';
+import { EXIT_CODES, HxError, errorHint, validation } from '../errors.js';
 import { parseColor, type RGB } from '../model.js';
 import { remapJsonSchema } from '../config/remap-schema.js';
 import { getBattery } from '../services/battery.js';
@@ -280,17 +280,13 @@ function virtualDevice(selector: string | undefined, accept: (d: DiscoveredDevic
   throw new HxError('NOT_FOUND', `nenhum modelo compatível corresponde a "${selector}"`);
 }
 
-const TIMEOUT_HINT = 'se o HyperX NGENUITY (ou o NGenuity2Helper.exe) estiver aberto, feche-o e tente de novo';
-
 function report(e: unknown, deps: CliDeps, opts: Partial<GlobalOpts>): number {
   if (e instanceof CommanderError) {
     if (e.code === 'commander.helpDisplayed' || e.code === 'commander.version' || e.code === 'commander.help') return 0;
     return EXIT_CODES.VALIDATION;
   }
   if (e instanceof HxError) {
-    // Hardware (2026-12-08): with NGENUITY running the device still opens, but its helper talks to the
-    // device at the same time and commands time out, so the "in use" hint has to come with the timeout.
-    const hint = e.hint ?? (e.code === 'TIMEOUT' ? TIMEOUT_HINT : undefined);
+    const hint = errorHint(e);
     if (opts.json) deps.stderr(JSON.stringify({ error: { code: e.code, message: e.message, hint } }) + '\n');
     else deps.stderr(`erro: ${e.message}${hint ? `\n  dica: ${hint}` : ''}\n`);
     return EXIT_CODES[e.code];

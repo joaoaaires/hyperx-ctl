@@ -2,6 +2,7 @@
 
 Ferramenta de linha de comando, aberta e independente, para configurar o **HyperX Alloy MKW100**
 e o **HyperX Pulsefire Haste 2 Wireless (PF009)** no Windows, sem o HyperX NGENUITY.
+Também há um [app de desktop](#app-de-desktop-windows) que percebe sozinho os periféricos conectados.
 
 O protocolo foi documentado por engenharia reversa do NGENUITY 2.39 — veja [`docs/protocol/`](docs/protocol/README.md).
 
@@ -68,6 +69,51 @@ O arquivo inteiro é validado antes de qualquer byte ser enviado.
 | 7 | mouse indisponível (desligado/dormindo) |
 | 8 | comando bloqueado pela allowlist |
 
+## App de desktop (Windows)
+
+**hyperx-ctl Desktop** é a interface gráfica sobre os mesmos módulos da CLI (Electron + React). Ele:
+
+- detecta sozinho, em até 3 s, quando o teclado, o mouse pelo cabo ou o dongle são conectados ou desconectados,
+  e quando o mouse do dongle acorda ou dorme;
+- mostra o estado atual (firmware, bateria, estágios de DPI, polling; no teclado, layout e a última iluminação
+  aplicada por esta ferramenta, porque o teclado não informa a iluminação). Ao conectar, nada é gravado;
+- oferece só os controles que cada periférico aceita: no teclado, iluminação e restauração; no mouse, iluminação,
+  desempenho, botões e macros (só pelo dongle) e manutenção. O que o modo de conexão não permite aparece
+  desabilitado com o motivo.
+
+### Instalar
+
+Baixe ou gere o instalador (`npm run app:dist` → `release/hyperx-ctl-Desktop-Setup-<versão>.exe`) e execute-o.
+Não é preciso Node.js. O instalador **não é assinado**: o Windows SmartScreen mostra "O Windows protegeu o
+computador"; clique em **Mais informações → Executar assim mesmo**.
+
+Para desinstalar, use Configurações do Windows → Aplicativos. A entrada de "iniciar com o Windows" também é removida.
+
+### Uso
+
+- **Início**: um cartão por periférico conectado (modelo, conexão, situação e bateria do mouse). Clique para abrir.
+- **Mouse**: abas Iluminação, Desempenho, Botões e macros, Manutenção. "Gravar no mouse" grava no perfil onboard.
+  Alterar o clique esquerdo exige confirmação; restaurações e o reset de fábrica pedem confirmação.
+- **Teclado**: abas Iluminação (efeito, cor, brilho, velocidade, direção da onda) e Manutenção.
+- **Atualizar** relê o periférico. Se uma leitura falhar, o periférico continua listado com o motivo e **Tentar de novo**.
+- **Configurações**: "Iniciar com o Windows" (desligada por padrão) inicia direto na bandeja, sem abrir a janela.
+
+### Bandeja e notificações
+
+Fechar a janela **não encerra o app**: ele continua na bandeja, detectando os periféricos. O menu do ícone tem
+**Abrir**, a bateria do mouse e **Sair** (a única forma de encerrar). O app avisa por notificação do Windows quando
+um periférico é conectado ou desconectado e quando a bateria do mouse cai a 15 % ou menos sem estar carregando
+(uma vez, até subir acima de 15 % ou começar a carregar). Abrir o app de novo traz a janela existente.
+
+### Convivência com o NGENUITY e a CLI
+
+O app abre um periférico só durante cada leitura ou gravação, então a CLI funciona com ele aberto. Com o NGENUITY
+em execução (inclusive só o `NGenuity2Helper.exe`) o app mostra um aviso permanente e consulta os periféricos com
+menos frequência; operações podem falhar por timeout, com a dica de fechar o NGENUITY. A "última iluminação" do
+teclado é compartilhada com a CLI (`%APPDATA%\hyperx-ctl\state.json`).
+
+Checklist de teste manual: [`docs/app-test.md`](docs/app-test.md).
+
 ## Segurança
 
 - **Nada de firmware.** Comandos de bootloader/DFU nunca são enviados; dispositivos em modo DFU são listados e ignorados.
@@ -82,9 +128,17 @@ Se algo der errado: `hyperx-ctl reset` (ou `reset --factory --yes` no mouse), ou
 ## Desenvolvimento
 
 ```bash
-npm test            # vitest — protocolo, serviços e CLI com transporte simulado
-npm run typecheck
+npm test            # vitest — protocolo, serviços, CLI, monitor, IPC e componentes do app
+npm run typecheck   # CLI + processo principal/preload + renderer
+npm run app:dev     # app de desktop com recarga do renderer
+npm run app:build   # compila o app em out/
+npm run app:dist    # instalador NSIS (x64) em release/
 ```
+
+`npm run app:dist` precisa rodar no Windows, ou num Mac com Rosetta (o `makensis` do electron-builder é x86_64).
+`HYPERX_SMOKE=1 npx electron .` (depois do `app:build`) carrega a janela sem mostrá-la, imprime o que a página vê
+(lista de periféricos, ponte `window.hyperx`, ausência de Node) e encerra.
+Os ícones são gerados por `node tools/make-icons.mjs`.
 
 Reprodução da engenharia reversa (macOS ou Windows):
 

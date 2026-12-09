@@ -1,0 +1,36 @@
+# Windows installer for the desktop app: npm run app:dist → release/hyperx-ctl-Desktop-Setup-<version>.exe
+appId: com.hyperx-ctl.desktop
+productName: hyperx-ctl Desktop
+executableName: hyperx-ctl-desktop
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  # bundled into the renderer by Vite; not needed at runtime
+  - '!**/node_modules/{react,react-dom,scheduler}/**'
+  # only the Windows x64 HID binary is used
+  - '!**/node_modules/node-hid/prebuilds/{HID_hidraw-*,HID-darwin-*,HID-linux-*,HID-win32-arm64,HID-win32-ia32}/**'
+  - '!**/node_modules/node-hid/{src,hidapi}/**'
+# The native .node file must live outside the asar archive to be loaded.
+asarUnpack:
+  - '**/node_modules/node-hid/**'
+# node-hid v3 is N-API with prebuilt binaries for win32-x64: no rebuild for Electron's ABI.
+npmRebuild: false
+# No auto-update (out of scope).
+publish: null
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createStartMenuShortcut: true
+  createDesktopShortcut: false
+  shortcutName: hyperx-ctl Desktop
+  artifactName: hyperx-ctl-Desktop-Setup-${version}.${ext}
+  include: build/installer.nsh
